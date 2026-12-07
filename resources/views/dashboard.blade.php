@@ -1,10 +1,22 @@
+@php
+    $pageTitles = [
+        'beranda' => 'Beranda',
+        'mahasiswa' => 'Data mahasiswa',
+        'nilai' => 'Nilai',
+        'presensi' => 'Presensi',
+        'biometrik' => 'Biometrik',
+        'pengelola' => 'Akun pengelola',
+        'permintaan-reset' => 'Permintaan reset',
+        'audit' => 'Audit aktivitas',
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Beranda | SIAKAD</title>
+    <title>{{ $pageTitles[$section] }} | SIAKAD</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 </head>
@@ -16,33 +28,33 @@
                 <span>Portal akademik</span>
             </div>
             <nav class="siakad-nav" aria-label="Navigasi utama">
-                <a href="#ringkasan" aria-current="page">Beranda</a>
-                <a href="#mahasiswa">Data mahasiswa</a>
-                <a href="#nilai">Nilai</a>
-                <a href="#presensi">Presensi</a>
+                <a href="{{ route('dashboard') }}" @if($section === 'beranda') aria-current="page" @endif>Beranda</a>
+                <a href="{{ route('dashboard', ['section' => 'mahasiswa']) }}" @if($section === 'mahasiswa') aria-current="page" @endif>Data mahasiswa</a>
+                <a href="{{ route('dashboard', ['section' => 'nilai']) }}" @if($section === 'nilai') aria-current="page" @endif>Nilai</a>
+                <a href="{{ route('dashboard', ['section' => 'presensi']) }}" @if($section === 'presensi') aria-current="page" @endif>Presensi</a>
                 @if($user->role === 'admin')
-                    <a href="#pengelola">Akun pengelola</a>
+                    <a href="{{ route('dashboard', ['section' => 'pengelola']) }}" @if($section === 'pengelola') aria-current="page" @endif>Akun pengelola</a>
                     @if($resetRequests->count() > 0)
-                        <a href="#permintaan-reset">Permintaan reset</a>
+                        <a href="{{ route('dashboard', ['section' => 'permintaan-reset']) }}" @if($section === 'permintaan-reset') aria-current="page" @endif>Permintaan reset</a>
                     @endif
-                    <a href="#audit">Audit aktivitas</a>
+                    <a href="{{ route('dashboard', ['section' => 'audit']) }}" @if($section === 'audit') aria-current="page" @endif>Audit aktivitas</a>
                 @endif
-                <a href="#profil">Biometrik</a>
+                <a href="{{ route('dashboard', ['section' => 'biometrik']) }}" @if($section === 'biometrik') aria-current="page" @endif>Biometrik</a>
             </nav>
         </aside>
 
         <div class="siakad-main">
             <header class="siakad-topbar">
                 <div class="siakad-topbar-title">
-                    <h1>Beranda</h1>
-                    <span>{{ $user->role === 'mahasiswa' && $currentMahasiswa ? $currentMahasiswa->prodi . ' · Semester ' . $currentMahasiswa->semester : 'Ringkasan layanan akademik' }}</span>
+                    <h1>{{ $pageTitles[$section] }}</h1>
+                    <span>{{ $section === 'beranda' && $user->role === 'mahasiswa' && $currentMahasiswa ? $currentMahasiswa->prodi . ' · Semester ' . $currentMahasiswa->semester : ($section === 'beranda' ? 'Ringkasan layanan akademik' : 'Portal akademik') }}</span>
                 </div>
                 <div class="siakad-topbar-actions">
                     <div class="siakad-user-meta">
                         <strong>{{ $user->name }}</strong>
                         <span>{{ $user->role }}</span>
                     </div>
-                    <button type="button" onclick="openRegisterFaceModal()" aria-describedby="biometric-status">
+                    <button type="button" onclick="openRegisterFaceModal()" @if(in_array($section, ['beranda', 'biometrik'], true)) aria-describedby="biometric-status" @endif>
                         {{ $user->face_descriptor ? 'Perbarui biometrik' : 'Daftarkan biometrik' }}
                     </button>
                     <form action="/logout" method="POST">
@@ -70,6 +82,7 @@
             </div>
         @endif
 
+        @if($section === 'beranda')
         <!-- BANNER INFO KELAS KHUSUS MAHASISWA -->
         @if($user->role === 'mahasiswa' && $currentMahasiswa)
         <section class="siakad-panel student-context flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
@@ -108,13 +121,16 @@
                 </strong>
             </div>
         </section>
+        @endif
 
-        <!-- KHUSUS ADMIN: NOTIFIKASI PERMINTAAN RESET PASSWORD -->
-        @if($user->role === 'admin' && $resetRequests->count() > 0)
-        <div id="permintaan-reset" class="siakad-panel siakad-alert-warning">
-            <h3 class="font-semibold mb-1">Permintaan reset kata sandi ({{ $resetRequests->count() }})</h3>
-            <p class="mb-3">Pengguna berikut melaporkan lupa kata sandi dari halaman login. Tetapkan kata sandi baru untuk mereka:</p>
-            <div class="space-y-2">
+        @if($section === 'permintaan-reset' && $user->role === 'admin')
+        <section id="permintaan-reset" class="siakad-panel overflow-hidden">
+            <div class="siakad-section-header">
+                <h2>Permintaan reset kata sandi</h2>
+                <p>Permintaan perubahan kata sandi yang menunggu penanganan administrator.</p>
+            </div>
+            @if($resetRequests->count() > 0)
+            <div class="space-y-2 p-5">
                 @foreach($resetRequests as $req)
                 <form action="/admin/reset-password/{{ $req->id }}" method="POST" class="siakad-reset-form bg-surface-card p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     @csrf
@@ -131,11 +147,14 @@
                 </form>
                 @endforeach
             </div>
-        </div>
+            @else
+            <p class="p-5">Tidak ada permintaan reset kata sandi yang menunggu.</p>
+            @endif
+        </section>
         @endif
 
         <!-- KHUSUS ADMIN: MODUL PENGELOLA SISTEM (CRUD AKUN DOSEN, ADMIN & TU) -->
-        @if($user->role === 'admin')
+        @if($section === 'pengelola' && $user->role === 'admin')
         <section id="pengelola" class="siakad-panel overflow-hidden">
             <div class="siakad-section-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -197,6 +216,7 @@
         @endif
 
         <!-- TABEL DAFTAR KELAS & MAHASISWA -->
+        @if($section === 'mahasiswa')
         <section id="mahasiswa" class="siakad-panel overflow-hidden">
             <div class="siakad-section-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -212,15 +232,6 @@
                         </button>
                     @endif
 
-                    @if($user->role === 'dosen')
-                        <button onclick="document.getElementById('modalPresensi').classList.remove('hidden')"
-                            class="font-semibold">
-                            Catat presensi
-                        </button>
-                        <button onclick="document.getElementById('modalNilai').classList.remove('hidden')">
-                            Input nilai
-                        </button>
-                    @endif
                 </div>
             </div>
 
@@ -292,12 +303,21 @@
                 </table>
             </div>
         </section>
+        @endif
 
         <!-- TABEL RINCIAN NILAI KOMPONEN & KONVERSI GRADE (TANPA BOBOT PENILAIAN MATA KULIAH) -->
+        @if($section === 'nilai')
         <section id="nilai" class="siakad-panel overflow-hidden">
-            <div class="siakad-section-header">
-                <h3 class="font-semibold">Rincian Nilai Komponen & Konversi Grade</h3>
-                <p >Kalkulasi otomatis Nilai Akhir, Huruf Mutu, dan IPK Kumulatif.</p>
+            <div class="siakad-section-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2>Rincian Nilai Komponen & Konversi Grade</h2>
+                    <p>Kalkulasi otomatis Nilai Akhir, Huruf Mutu, dan IPK Kumulatif.</p>
+                </div>
+                @if($user->role === 'dosen')
+                <button onclick="document.getElementById('modalNilai').classList.remove('hidden')">
+                    Input nilai
+                </button>
+                @endif
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left">
@@ -336,13 +356,21 @@
                 </table>
             </div>
         </section>
+        @endif
 
-        <!-- TABEL LOG PRESENSI & JEJAK AUDIT (JEJAK AUDIT HANYA TAMPIL UNTUK ADMIN) -->
-        <div id="presensi" class="siakad-dashboard-grid grid grid-cols-1 {{ $user->role === 'admin' ? 'lg:grid-cols-2' : '' }} gap-6">
+        @if($section === 'presensi')
+        <div id="presensi" class="siakad-dashboard-grid grid grid-cols-1 gap-6">
             <section class="siakad-panel overflow-hidden">
-                <div class="siakad-section-header">
-                    <h2 class="font-semibold">Riwayat Presensi Perkuliahan</h2>
-                    <p >Pencatatan Hadir, Izin, Sakit, dan Alpa per jam pertemuan.</p>
+                <div class="siakad-section-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2>Riwayat Presensi Perkuliahan</h2>
+                        <p>Pencatatan Hadir, Izin, Sakit, dan Alpa per jam pertemuan.</p>
+                    </div>
+                    @if($user->role === 'dosen')
+                    <button onclick="document.getElementById('modalPresensi').classList.remove('hidden')">
+                        Catat presensi
+                    </button>
+                    @endif
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left">
@@ -375,40 +403,61 @@
                     </table>
                 </div>
             </section>
-
-            @if($user->role === 'admin')
-            <section id="audit" class="siakad-panel overflow-hidden">
-                <div class="siakad-section-header">
-                    <h2 class="font-semibold">Jejak Audit Aktivitas Sistem</h2>
-                    <p >Rekam jejak otomatis sistem (Akses Khusus Admin).</p>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left">
-                        <thead >
-                            <tr>
-                                <th class="px-4 py-3">Waktu</th>
-                                <th class="px-4 py-3">Aktivitas</th>
-                                <th class="px-4 py-3">Hasil Perubahan</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y">
-                            @forelse($logs->take(15) as $log)
-                            <tr>
-                                <td class="px-4 py-3">{{ $log->created_at }}</td>
-                                <td class="px-4 py-3 font-medium">{{ $log->aksi }}</td>
-                                <td class="px-4 py-3">{{ $log->data_baru }}</td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="3" class="px-4 py-6 text-center">Belum ada aktivitas tercatat.</td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-            @endif
         </div>
+        @endif
+
+        @if($section === 'audit' && $user->role === 'admin')
+        <section id="audit" class="siakad-panel overflow-hidden">
+            <div class="siakad-section-header">
+                <h2>Jejak Audit Aktivitas Sistem</h2>
+                <p>Rekam jejak otomatis sistem (Akses Khusus Admin).</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3">Waktu</th>
+                            <th class="px-4 py-3">Aktivitas</th>
+                            <th class="px-4 py-3">Hasil Perubahan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        @forelse($logs->take(15) as $log)
+                        <tr>
+                            <td class="px-4 py-3">{{ $log->created_at }}</td>
+                            <td class="px-4 py-3 font-medium">{{ $log->aksi }}</td>
+                            <td class="px-4 py-3">{{ $log->data_baru }}</td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="3" class="px-4 py-6 text-center">Belum ada aktivitas tercatat.</td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        @endif
+
+        @if($section === 'biometrik')
+        <section id="profil" class="siakad-panel overflow-hidden">
+            <div class="siakad-section-header">
+                <h2>Biometrik wajah</h2>
+                <p>Periksa status pendaftaran dan kelola verifikasi wajah akun.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
+                <div>
+                    <span class="student-context-label">Status saat ini</span>
+                    <p id="biometric-status" class="siakad-badge {{ $user->face_descriptor ? 'siakad-badge-success' : 'siakad-badge-warning' }}">
+                        {{ $user->face_descriptor ? 'Terdaftar' : 'Belum terdaftar' }}
+                    </p>
+                </div>
+                <button type="button" onclick="openRegisterFaceModal()">
+                    {{ $user->face_descriptor ? 'Perbarui biometrik' : 'Daftarkan biometrik' }}
+                </button>
+            </div>
+        </section>
+        @endif
 
     </main>
         </div>
@@ -416,11 +465,11 @@
 
     @if($user->role === 'mahasiswa')
         <nav class="siakad-bottom-nav" aria-label="Navigasi mahasiswa">
-            <a href="#ringkasan" aria-current="page">Beranda</a>
-            <a href="#mahasiswa">Kelas</a>
-            <a href="#nilai">Nilai</a>
-            <a href="#presensi">Presensi</a>
-            <a href="#profil">Profil</a>
+            <a href="{{ route('dashboard') }}" @if($section === 'beranda') aria-current="page" @endif>Beranda</a>
+            <a href="{{ route('dashboard', ['section' => 'mahasiswa']) }}" @if($section === 'mahasiswa') aria-current="page" @endif>Kelas</a>
+            <a href="{{ route('dashboard', ['section' => 'nilai']) }}" @if($section === 'nilai') aria-current="page" @endif>Nilai</a>
+            <a href="{{ route('dashboard', ['section' => 'presensi']) }}" @if($section === 'presensi') aria-current="page" @endif>Presensi</a>
+            <a href="{{ route('dashboard', ['section' => 'biometrik']) }}" @if($section === 'biometrik') aria-current="page" @endif>Biometrik</a>
         </nav>
     @endif
 

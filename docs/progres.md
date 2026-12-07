@@ -20,3 +20,19 @@
 - `php artisan view:clear` dan `php artisan view:cache` berhasil setelah pembersihan view.
 - Kedua pemeriksaan wajib pada `docs/desain.md` tidak menemukan hasil di `resources/views`, `resources/js`, maupun seluruh `resources`.
 - Browser: `/login` dan `/admin/login` mengembalikan halaman login; dashboard dan dialog tambah mahasiswa diuji di desktop serta mobile. Topbar tetap 56px, tombol/input 36px di desktop dan 44px di mobile, field dialog menjadi satu kolom di layar sempit, dan tidak ada overflow horizontal.
+
+## 7 Desember 2026 — Pemisahan halaman menu dashboard
+
+- Setiap item sidebar kini menuju URL dashboard tersendiri: beranda, mahasiswa, nilai, presensi, biometrik, serta menu admin.
+- Dashboard hanya merender konten untuk menu aktif; judul halaman dan penanda navigasi ikut berubah.
+- Aksi input nilai dan presensi ditempatkan pada halaman masing-masing. Aksi formulir tetap mengembalikan pengguna ke halaman asal.
+- Halaman pengelola, permintaan reset, dan audit dibatasi untuk admin; permintaan reset tanpa antrean menampilkan keadaan kosong.
+- `php artisan test --filter=DashboardNavigationTest` lulus (2 tes, 24 assertions). Kompilasi Blade dan uji klik navigasi browser juga berhasil.
+- `php artisan test` menjalankan tes baru dengan sukses, tetapi tes contoh lama gagal karena mengharapkan `/` berstatus 200, sedangkan rute root yang sudah ada mengalihkan ke `/login` (302). Tes dan rute lama tersebut tidak diubah dalam pekerjaan ini.
+
+## 7 Desember 2026 — Data demo dashboard
+
+- `DatabaseSeeder` menyediakan 5 data mahasiswa, 8 nilai, 5 presensi, dan 5 akun pengelola agar semua menu terkait berisi contoh data.
+- Data memakai `updateOrCreate`/`updateOrInsert` agar seeder aman dijalankan ulang; nilai akhir, grade, dan IPK dihitung sesuai bobot mata kuliah.
+- Jalankan `php artisan db:seed` untuk mengisi database lokal. Kredensial tambahan hanya untuk demo dan harus diganti sebelum penggunaan produksi.
+- `php artisan test --filter='DatabaseSeederTest|DashboardNavigationTest'` lulus (3 tes, 36 assertions).

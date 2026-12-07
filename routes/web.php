@@ -20,7 +20,9 @@ Route::post('/admin/login', [SiakadController::class, 'processAdminLogin']);
 Route::post('/logout', [SiakadController::class, 'logout'])->middleware('auth');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', [SiakadController::class, 'dashboard']);
+    Route::get('/dashboard/{section?}', [SiakadController::class, 'dashboard'])
+        ->where('section', 'mahasiswa|nilai|presensi|biometrik|pengelola|permintaan-reset|audit')
+        ->name('dashboard');
     Route::post('/profile/face', [SiakadController::class, 'saveFaceDescriptor']);
 
     // HAK AKSES KHUSUS ADMIN

@@ -304,9 +304,14 @@ class SiakadController extends Controller
         ]);
     }
 
-    public function dashboard()
+    public function dashboard(?string $section = null)
     {
         $user = Auth::user();
+        $section = $section ?? 'beranda';
+
+        if (in_array($section, ['pengelola', 'permintaan-reset', 'audit'], true) && $user->role !== 'admin') {
+            abort(404);
+        }
 
         if (DB::table('mata_kuliahs')->count() === 0) {
             DB::table('mata_kuliahs')->insert([
@@ -413,7 +418,8 @@ class SiakadController extends Controller
             'mataKuliahs',
             'nilais',
             'presensis',
-            'logs'
+            'logs',
+            'section'
         ));
     }
 
